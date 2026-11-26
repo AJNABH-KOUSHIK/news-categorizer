@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsdesk Sorter · News Article Categorization</title>
+  <meta name="description" content="Classify news articles into World, Sports, Business and Sci/Tech with Naive Bayes, SVM and Logistic Regression trained on AG News.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/">Newsdesk Sorter</a>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" id="tab-classify" aria-selected="true" aria-controls="panel-classify">Classify</button>
+        <button role="tab" id="tab-perf" aria-selected="false" aria-controls="panel-perf">Model performance</button>
+        <button role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about">How it works</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- CLASSIFY -->
+    <section id="panel-classify" role="tabpanel" aria-labelledby="tab-classify">
+      <h1>Which desk does this story belong to?</h1>
+      <p class="lede">Paste a headline or a paragraph. Three classifiers read it and vote on World, Sports, Business or Sci/Tech.</p>
+
+      <div class="grid">
+        <div class="input-col">
+          <label for="text" class="field-label">Article text</label>
+          <textarea id="text" rows="9" maxlength="5000" placeholder="Example: Oil prices slipped on Tuesday as investors weighed rising crude inventories against demand forecasts from the largest importers."></textarea>
+          <div class="input-foot">
+            <span id="count" class="muted">0 / 5000</span>
+            <div class="btn-row">
+              <button id="clear" class="btn ghost" type="button">Clear</button>
+              <button id="go" class="btn primary" type="button">Classify article</button>
+            </div>
+          </div>
+
+          <div class="samples">
+            <p class="field-label">Or try a real article from the AG News test set</p>
+            <div id="samples" class="chips" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="result-col" aria-live="polite">
+          <div id="empty" class="empty">
+            <p class="empty-title">No article classified yet</p>
+            <p class="muted">Write or paste some news text on the left, then select <b>Classify article</b>. Ctrl + Enter also works.</p>
+          </div>
+          <div id="error" class="error" hidden></div>
+
+          <div id="result" hidden>
+            <div class="verdict" id="verdict">
+              <span class="verdict-kicker">Final category</span>
+              <span class="verdict-label" id="v-label"></span>
+              <span class="verdict-sub" id="v-sub"></span>
+            </div>
+            <p id="warn" class="warn" hidden></p>
+
+            <h2 class="h3">What each model says</h2>
+            <div id="models" class="models"></div>
+
+            <h2 class="h3">Words that pushed the decision</h2>
+            <div id="terms" class="terms"></div>
+            <p class="muted small">Weights come from the Logistic Regression model: TF-IDF value × learned coefficient for the winning category.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section id="panel-perf" role="tabpanel" aria-labelledby="tab-perf" hidden>
+      <h1>How well do the models perform?</h1>
+      <p class="lede" id="perf-lede">Evaluated on the 7,600 articles of the official AG News test set that no model saw during training.</p>
+      <div id="perf-table-wrap"></div>
+      <h2 class="h3">Confusion matrices</h2>
+      <p class="muted small">Each row is the true category; each cell shows what share of those articles was assigned to each predicted category.</p>
+      <div class="cms" id="cms"></div>
+      <h2 class="h3">Per-category F1 score</h2>
+      <div id="f1-table-wrap"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <h1>How it works</h1>
+      <div class="about">
+        <div>
+          <h2 class="h3">Dataset</h2>
+          <p>AG News: 120,000 training and 7,600 test articles, evenly split across four categories (World, Sports, Business, Sci/Tech). Each article is a title plus a short description.</p>
+          <h2 class="h3">Pipeline</h2>
+          <p>Text is lower-cased and stripped of HTML and URLs, then turned into TF-IDF features over single words and word pairs (up to 150,000 features). The same features feed all three classifiers.</p>
+        </div>
+        <div>
+          <h2 class="h3">Models</h2>
+          <p><b>Naive Bayes</b> multiplies per-word likelihoods and is extremely fast. <b>SVM</b> (linear) finds the widest margin between categories and is usually the most accurate on text. <b>Logistic Regression</b> learns a weight per word and gives well-calibrated probabilities.</p>
+          <h2 class="h3">The final category</h2>
+          <p>The majority vote of the three models. If all three disagree, Logistic Regression breaks the tie. SVM confidence is a softmax over its margins, so treat it as a relative score rather than a true probability.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <span class="muted small">Built with scikit-learn and Flask. Trained on AG News.</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
